@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.ruff_cache/
+data/
+cikti/*.npz
+cikti/*.txt
+cikti/taslak_sekilleri/
+
+# Local course documents and report tooling
+rapor_araclari/
+Sunum_Notu.md
+*.docx
+*.zip
