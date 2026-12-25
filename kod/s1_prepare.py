@@ -1,6 +1,6 @@
 """Step 1: clean CICIDS2017 flows, split them in time order, scale, and cut 32-flow windows.
 
-Output: cikti/windows.npz and cikti/sonuclar/veri_istatistik.json
+Output: cikti/windows.npz, cikti/pencere_listesi.csv and cikti/sonuclar/veri_istatistik.json
 """
 
 import json
@@ -72,7 +72,8 @@ def make_windows(df, rng):
     lo, hi = v[tr].min(0), v[tr].max(0)  # fit on training flows only
     v = np.clip((v - lo) / np.where(hi > lo, hi - lo, 1), 0, 1).astype(np.float32)
 
-    out = {k: [] for k in ["X", "y", "label", "split", "t0", "t1"]}
+    flow_id = df["flow_id"].to_numpy()
+    out = {k: [] for k in ["X", "y", "label", "split", "t0", "t1", "first_flow", "last_flow"]}
     for (label, split), idx in df.groupby(["label", "split"]).indices.items():
         n_win = len(idx) // C.WINDOW
         starts = np.arange(n_win) * C.WINDOW
@@ -86,10 +87,29 @@ def make_windows(df, rng):
             out["split"].append(split)
             out["t0"].append(str(df["time"].iat[w[0]]))
             out["t1"].append(str(df["time"].iat[w[-1]]))
+            out["first_flow"].append(flow_id[w[0]])
+            out["last_flow"].append(flow_id[w[-1]])
     X = np.stack(out["X"])
-    arrays = {k: np.array(out[k]) for k in ["y", "label", "split", "t0", "t1"]}
+    arrays = {k: np.array(out[k]) for k in out if k != "X"}
     arrays["window_id"] = np.arange(len(X))
     return X, arrays, {"min": lo.tolist(), "max": hi.tolist()}
+
+
+def save_window_list(arr):
+    """Write the split, label, time range and first/last flow_id of every window to CSV."""
+    pd.DataFrame(
+        {
+            "window_id": arr["window_id"],
+            "split": arr["split"],
+            "class": [C.CLASSES[i] for i in arr["y"]],
+            "original_label": arr["label"],
+            "is_attack": (arr["y"] > 0).astype(int),
+            "start_time": arr["t0"],
+            "end_time": arr["t1"],
+            "first_flow_id": arr["first_flow"],
+            "last_flow_id": arr["last_flow"],
+        }
+    ).to_csv(C.WORK_DIR / "pencere_listesi.csv", index=False, encoding="utf-8-sig")
 
 
 def main():
@@ -113,6 +133,7 @@ def main():
         s: [min(arr["t0"][arr["split"] == s]), max(arr["t1"][arr["split"] == s])]
         for s in ["train", "val", "test"]
     }
+    save_window_list(arr)
     np.savez_compressed(C.WORK_DIR / "windows.npz", X=X, **arr)
     (C.RES_DIR / "veri_istatistik.json").write_text(json.dumps(stats, indent=2, default=str))
     print(json.dumps({k: v for k, v in stats.items() if k != "scale"}, indent=2, default=str))

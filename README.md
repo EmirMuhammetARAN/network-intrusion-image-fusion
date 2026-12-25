@@ -53,6 +53,8 @@ about 1.2 GB of GPU memory and falls back to the CPU when no GPU is available.
 
 Download `Network-Flows/CICIDS_Flow.parquet` from the
 [Hugging Face mirror](https://huggingface.co/datasets/rdpahalavan/CIC-IDS2017) and place it in `data/`.
+This mirror is already cleaned: it holds 2,827,677 of the 2,830,743 original flows. The original has
+2,867 rows with missing or infinite values; the cleaning step here therefore finds none to drop.
 The original dataset is published by the
 [Canadian Institute for Cybersecurity](https://www.unb.ca/cic/datasets/ids-2017.html).
 
@@ -84,4 +86,5 @@ Steps 3 and 4 skip runs already stored in `cikti/sonuclar/`. Delete `cnn_runs.js
 | `kod/s4_baselines.py` | Random Forest and XGBoost |
 | `kod/s5_figures.py` | Figures and summary tables |
 | `kod/common.py` | Data loading, metrics and result storage |
+| `cikti/pencere_listesi.csv` | Split, label, time range and first/last flow of every window |
 | `cikti/` | Stored results and figures |
